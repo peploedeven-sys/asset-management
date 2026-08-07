@@ -1,0 +1,30 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "password": "admin123",
+      "role": "admin"
+    }
+  ],
+  "phones": [],
+  "computers": [],
+  "accounts": [],
+  "transfers": [],
+  "onboardings": [],
+  "inventory": [],
+  "logs": [],
+  "nextId": {
+    "phones": 1,
+    "computers": 1,
+    "accounts": 1,
+    "transfers": 1,
+    "onboardings": 1,
+    "inventory": 1,
+    "logs": 1,
+    "marketingAccounts": 1,
+    "telemarketingPhones": 1
+  },
+  "marketingAccounts": [],
+  "telemarketingPhones": []
+}

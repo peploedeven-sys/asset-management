@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手机账号资产管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f2f5;color:#333;font-size:14px}
+.header{background:linear-gradient(135deg,#1a1f36 0%,#2d3354 100%);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.header h1{font-size:20px;font-weight:600}
+.header .user{font-size:13px;color:#8892b0}
+.layout{display:flex;min-height:calc(100vh - 56px)}
+.sidebar{width:200px;background:#fff;border-right:1px solid #e8e8e8;padding:12px 0;position:fixed;height:calc(100vh - 56px);overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:12px 20px;color:#555;cursor:pointer;transition:all .2s;border-left:3px solid transparent}
+.nav-item:hover{background:#f5f7fa;color:#1890ff}
+.nav-item.active{background:#e6f7ff;color:#1890ff;border-left-color:#1890ff;font-weight:500}
+.main{flex:1;margin-left:200px;padding:24px}
+.page{display:none}.page.active{display:block}
+.page-title{font-size:18px;font-weight:600;margin-bottom:16px;color:#1a1f36}
+.card{background:#fff;border-radius:8px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:16px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:12px;color:#333}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.metric-card{background:#fff;border-radius:8px;padding:16px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.metric-value{font-size:28px;font-weight:700;color:#1890ff}
+.metric-label{font-size:12px;color:#888;margin-top:4px}
+table{width:100%;border-collapse:collapse}
+th{background:#fafafa;padding:10px 12px;text-align:left;font-size:12px;font-weight:600;color:#666;border-bottom:2px solid #e8e8f0;position:sticky;top:0}
+td{padding:10px 12px;border-bottom:1px solid #f0f0f0;font-size:13px}
+tr:hover td{background:#f6f9ff}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.badge-green{background:#f6ffed;color:#52c41a;border:1px solid #b7eb8f}
+.badge-red{background:#fff2f0;color:#ff4d4f;border:1px solid #ffccc7}
+.badge-orange{background:#fff7e6;color:#fa8c16;border:1px solid #ffd591}
+.badge-blue{background:#e6f7ff;color:#1890ff;border:1px solid #91caff}
+.badge-gray{background:#f5f5f5;color:#888;border:1px solid #d9d9d9}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:6px 14px;border:none;border-radius:6px;font-size:13px;cursor:pointer;font-weight:500;transition:all .2s}
+.btn-primary{background:#1890ff;color:#fff}.btn-primary:hover{background:#40a9ff}
+.btn-success{background:#52c41a;color:#fff}.btn-success:hover{background:#73d13d}
+.btn-warning{background:#fa8c16;color:#fff}.btn-warning:hover{background:#ffa940}
+.btn-danger{background:#ff4d4f;color:#fff}.btn-danger:hover{background:#ff7875}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-default{background:#f5f5f5;color:#555;border:1px solid #d9d9d9}
+.btn-default:hover{border-color:#1890ff;color:#1890ff}
+.toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.toolbar input,.toolbar select{padding:6px 10px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;outline:none}
+.toolbar input:focus,.toolbar select:focus{border-color:#1890ff}
+.toolbar input{width:220px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:500;color:#555;margin-bottom:4px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:7px 10px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:#1890ff}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:10px;padding:24px;width:90%;max-width:560px;max-height:85vh;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.modal-header h3{font-size:16px;font-weight:600}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:#999;line-height:1}
+.toast{position:fixed;top:20px;right:20px;padding:10px 20px;border-radius:6px;color:#fff;font-size:13px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:200px;padding:10px 0;justify-content:center}
+.bar-item{display:flex;flex-direction:column;align-items:center;flex:1}
+.bar{width:100%;max-width:40px;background:#1890ff;border-radius:3px 3px 0 0;min-height:3px}
+.bar-label{font-size:10px;color:#888;margin-top:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
+.bar-value{font-size:11px;font-weight:600;color:#333}
+.table-wrap{max-height:calc(100vh - 240px);overflow-y:auto;border:1px solid #e8e8f0;border-radius:6px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:11px;background:#f0f0f0;color:#666}
+.search-info{font-size:12px;color:#888;margin-left:auto}
+</style>
+</head>
+<body>
+<div class="header">
+    <h1>📱 手机账号资产管理系统</h1>
+    <div class="user">操作人：<input id="operator" value="管理员" style="background:transparent;border:1px solid #444;border-radius:4px;color:#fff;padding:3px 8px;font-size:12px;width:80px"></div>
+</div>
+<div class="layout">
+    <div class="sidebar">
+        <div class="nav-item active" data-page="dashboard">📊 数据看板</div>
+        <div class="nav-item" data-page="phones">📱 手机列表</div>
+        <div class="nav-item" data-page="computers">💻 电脑列表</div>
+        <div class="nav-item" data-page="marketing">📣 营销账号资产</div>
+        <div class="nav-item" data-page="telemarketing">📞 电销手机卡</div>
+        <div class="nav-item" data-page="inventory">📦 库存备用</div>
+        <div class="nav-item" data-page="transfers">🔄 转移记录</div>
+        <div class="nav-item" data-page="onboardings">📝 入职回收</div>
+        <div class="nav-item" data-page="add">➕ 新增手机</div>
+        <div class="nav-item" data-page="batch">📥 批量导入</div>
+        <div class="nav-item" data-page="logs">📋 操作记录</div>
+    </div>
+    <div class="main" id="main-content"></div>
+</div>
+
+<!-- 变更使用人弹窗 -->
+<div class="modal-overlay" id="transfer-modal">
+    <div class="modal">
+        <div class="modal-header"><h3>变更使用人</h3><button class="modal-close" onclick="closeModal('transfer-modal')">×</button></div>
+        <div class="form-group"><label>编号</label><input id="t-asset-no" disabled></div>
+        <div class="form-group"><label>当前使用人</label><input id="t-old-user" disabled></div>
+        <div class="form-group"><label>新使用人 *</label><input id="t-new-user" placeholder="请输入新使用人"></div>
+        <div class="form-row">
+            <div class="form-group"><label>部门</label><select id="t-dept"></select></div>
+            <div class="form-group"><label>班组</label><input id="t-group" placeholder="班组"></div>
+        </div>
+        <div class="form-group"><label>状态</label><select id="t-status"><option value="正常">正常</option><option value="缺卡">缺卡</option><option value="无法联网">无法联网</option><option value="屏幕坏">屏幕坏</option><option value="其他">其他</option></select></div>
+        <div class="form-group"><label>备注</label><textarea id="t-remark" rows="2"></textarea></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+            <button class="btn btn-default" onclick="closeModal('transfer-modal')">取消</button>
+            <button class="btn btn-primary" onclick="submitTransfer()">确认变更</button>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="modal-overlay" id="edit-modal">
+    <div class="modal">
+        <div class="modal-header"><h3>编辑手机信息</h3><button class="modal-close" onclick="closeModal('edit-modal')">×</button></div>
+        <input type="hidden" id="e-id">
+        <div class="form-row">
+            <div class="form-group"><label>编号 *</label><input id="e-asset-no"></div>
+            <div class="form-group"><label>城市</label><input id="e-city" value="SZ"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>部门</label><select id="e-dept"></select></div>
+            <div class="form-group"><label>班组</label><input id="e-group"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>型号</label><input id="e-model"></div>
+            <div class="form-group"><label>IMEI</label><input id="e-imei"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>使用人</label><input id="e-user"></div>
+            <div class="form-group"><label>状态</label><select id="e-status"><option value="正常">正常</option><option value="缺卡">缺卡</option><option value="无法联网">无法联网</option><option value="屏幕坏">屏幕坏</option><option value="其他">其他</option></select></div>
+        </div>
+        <div class="form-group"><label>来源</label><input id="e-source"></div>
+        <div class="form-group"><label>备注</label><textarea id="e-remark" rows="2"></textarea></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+            <button class="btn btn-default" onclick="closeModal('edit-modal')">取消</button>
+            <button class="btn btn-primary" onclick="submitEdit()">保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = '/api';
+let allPhones = [];
+let currentEditId = null;
+
+async function api(path, opts = {}) {
+    const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    return res.json();
+}
+
+function toast(msg, type = 'info') {
+    const el = document.createElement('div');
+    el.style.cssText = `position:fixed;top:20px;right:20px;padding:10px 20px;border-radius:6px;color:#fff;font-size:13px;z-index:9999;background:${type==='success'?'#52c41a':type==='error'?'#ff4d4f':type==='warning'?'#fa8c16':'#1890ff'}`;
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 2500);
+}
+
+function getOperator() { return document.getElementById('operator').value || '管理员'; }
+
+function statusBadge(s) {
+    if (s === '正常') return 'badge-green';
+    if (!s || s === '未使用') return 'badge-gray';
+    if (s.includes('缺卡') || s.includes('无法') || s.includes('坏')) return 'badge-red';
+    return 'badge-orange';
+}
+
+function deptOptions(selected) {
+    const depts = ['渠道支撑', '业务支撑', '综合支撑', '技术支撑', '家庭宽带装维', '其他装维'];
+    return depts.map(d => `<option value="${d}" ${d === selected ? 'selected' : ''}>${d}</option>`).join('');
+}
+
+// 导航
+document.querySelectorAll('.nav-item').forEach(item => {
+    item.onclick = async () => {
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        const page = item.dataset.page;
+        await { dashboard: renderDashboard, phones: renderPhones, computers: renderComputers, marketing: renderMarketing, telemarketing: renderTelemarketing, inventory: renderInventory, transfers: renderTransfers, onboardings: renderOnboardings, add: renderAdd, batch: renderBatch, logs: renderLogs }[page]();
+    };
+});
+
+async function renderDashboard() {
+    const stats = await api('/stats');
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">📊 数据看板</div>
+        <div class="metrics">
+            <div class="metric-card"><div class="metric-value">${stats.totalPhones}</div><div class="metric-label">手机总数</div></div>
+            <div class="metric-card"><div class="metric-value">${stats.totalComputers}</div><div class="metric-label">电脑总数</div></div>
+            <div class="metric-card"><div class="metric-value" style="color:#52c41a">${stats.normalPhones}</div><div class="metric-label">手机正常</div></div>
+            <div class="metric-card"><div class="metric-value" style="color:#ff4d4f">${stats.abnormalPhones}</div><div class="metric-label">手机异常</div></div>
+            <div class="metric-card"><div class="metric-value">${stats.totalInventory}</div><div class="metric-label">库存备用</div></div>
+        </div>
+        <div class="chart-grid">
+            <div class="card"><div class="card-title">部门分布</div><div id="chart-dept"></div></div>
+            <div class="card"><div class="card-title">状态分布</div><div id="chart-status"></div></div>
+        </div>
+        <div class="card"><div class="card-title">型号分布 Top 10</div><div id="chart-model"></div></div>`;
+    drawChart('chart-dept', stats.deptDist);
+    drawChart('chart-status', stats.statusDist);
+    drawChart('chart-model', stats.modelDist);
+}
+
+function drawChart(cid, data) {
+    const el = document.getElementById(cid);
+    if (!data || !data.length) { el.innerHTML = '<div style="text-align:center;color:#999;padding:20px">暂无数据</div>'; return; }
+    const max = Math.max(...data.map(d => d.value), 1);
+    let h = '<div class="bar-chart">';
+    data.forEach(d => {
+        const hh = Math.round((d.value / max) * 150);
+        h += `<div class="bar-item"><div class="bar-value">${d.value}</div><div class="bar" style="height:${hh}px"></div><div class="bar-label" title="${d.name}">${d.name}</div></div>`;
+    });
+    h += '</div>';
+    el.innerHTML = h;
+}
+
+async function renderPhones() {
+    allPhones = await api('/phones');
+    const depts = [...new Set(allPhones.map(p => p.department))];
+    const statuses = [...new Set(allPhones.map(p => p.status).filter(s => s && s !== '未使用'))];
+    
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">📱 手机列表 <span class="search-info">共 ${allPhones.length} 条</span></div>
+        <div class="toolbar">
+            <input id="search-kw" placeholder="搜索编号/IMEI/使用人/型号..." oninput="filterPhones()">
+            <select id="filter-dept" onchange="filterPhones()"><option value="">全部部门</option>${depts.map(d=>`<option value="${d}">${d}</option>`).join('')}</select>
+            <select id="filter-status" onchange="filterPhones()"><option value="">全部状态</option>${statuses.map(s=>`<option value="${s}">${s}</option>`).join('')}</select>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>编号</th><th>部门</th><th>班组</th><th>型号</th><th>IMEI</th><th>使用人</th><th>状态</th><th>来源</th><th>备注</th><th>操作</th></tr></thead>
+            <tbody id="phone-tbody"></tbody>
+        </table></div>`;
+    filterPhones();
+}
+
+function filterPhones() {
+    const kw = (document.getElementById('search-kw').value || '').toLowerCase();
+    const dept = document.getElementById('filter-dept').value;
+    const status = document.getElementById('filter-status').value;
+    let filtered = allPhones;
+    if (kw) filtered = filtered.filter(p => Object.values(p).some(v => String(v).toLowerCase().includes(kw)));
+    if (dept) filtered = filtered.filter(p => p.department === dept);
+    if (status) filtered = filtered.filter(p => p.status === status);
+    
+    document.getElementById('phone-tbody').innerHTML = filtered.map(p => `<tr>
+        <td><strong>${p.asset_no}</strong></td>
+        <td>${p.department}</td>
+        <td>${p.group || '-'}</td>
+        <td>${p.model || '-'}</td>
+        <td style="font-size:11px;color:#888">${p.imei || '-'}</td>
+        <td>${p.user || '-'}</td>
+        <td><span class="badge ${statusBadge(p.status)}">${p.status || '-'}</span></td>
+        <td>${p.source || '-'}</td>
+        <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${p.remark||''}">${p.remark || '-'}</td>
+        <td>
+            <button class="btn btn-sm btn-default" onclick="openTransfer(${p.id})">变更</button>
+            <button class="btn btn-sm btn-default" onclick="openEdit(${p.id})">编辑</button>
+            <button class="btn btn-sm btn-danger" onclick="delPhone(${p.id})">删除</button>
+        </td>
+    </tr>`).join('');
+}
+
+function openTransfer(id) {
+    const p = allPhones.find(x => x.id === id);
+    if (!p) return;
+    currentEditId = id;
+    document.getElementById('t-asset-no').value = p.asset_no;
+    document.getElementById('t-old-user').value = p.user;
+    document.getElementById('t-new-user').value = '';
+    document.getElementById('t-dept').innerHTML = deptOptions(p.department);
+    document.getElementById('t-group').value = p.group || '';
+    document.getElementById('t-status').value = p.status || '正常';
+    document.getElementById('t-remark').value = '';
+    document.getElementById('transfer-modal').classList.add('show');
+}
+
+async function submitTransfer() {
+    const body = {
+        user: document.getElementById('t-new-user').value,
+        department: document.getElementById('t-dept').value,
+        group: document.getElementById('t-group').value,
+        status: document.getElementById('t-status').value,
+        remark: document.getElementById('t-remark').value,
+        operator: getOperator()
+    };
+    if (!body.user) { toast('请输入新使用人', 'warning'); return; }
+    const res = await api(`/phones/${currentEditId}/transfer`, { method: 'POST', body });
+    if (res.success) { toast('变更成功！', 'success'); closeModal('transfer-modal'); renderPhones(); }
+    else toast(res.message || '变更失败', 'error');
+}
+
+function openEdit(id) {
+    const p = allPhones.find(x => x.id === id);
+    if (!p) return;
+    currentEditId = id;
+    document.getElementById('e-id').value = p.id;
+    document.getElementById('e-asset-no').value = p.asset_no;
+    document.getElementById('e-city').value = p.city || 'SZ';
+    document.getElementById('e-dept').innerHTML = deptOptions(p.department);
+    document.getElementById('e-group').value = p.group || '';
+    document.getElementById('e-model').value = p.model || '';
+    document.getElementById('e-imei').value = p.imei || '';
+    document.getElementById('e-user').value = p.user || '';
+    document.getElementById('e-status').value = p.status || '正常';
+    document.getElementById('e-source').value = p.source || '';
+    document.getElementById('e-remark').value = p.remark || '';
+    document.getElementById('edit-modal').classList.add('show');
+}
+
+async function submitEdit() {
+    const body = {
+        asset_no: document.getElementById('e-asset-no').value,
+        city: document.getElementById('e-city').value,
+        department: document.getElementById('e-dept').value,
+        group: document.getElementById('e-group').value,
+        model: document.getElementById('e-model').value,
+        imei: document.getElementById('e-imei').value,
+        user: document.getElementById('e-user').value,
+        status: document.getElementById('e-status').value,
+        source: document.getElementById('e-source').value,
+        remark: document.getElementById('e-remark').value,
+        operator: getOperator()
+    };
+    if (!body.asset_no) { toast('请输入编号', 'warning'); return; }
+    const res = await api(`/phones/${currentEditId}`, { method: 'PUT', body });
+    if (res.success) { toast('保存成功！', 'success'); closeModal('edit-modal'); renderPhones(); }
+    else toast(res.message || '保存失败', 'error');
+}
+
+async function delPhone(id) {
+    if (!confirm('确定要删除这条记录吗？')) return;
+    const res = await api(`/phones/${id}`, { method: 'DELETE' });
+    if (res.success) { toast('已删除', 'success'); renderPhones(); }
+    else toast('删除失败', 'error');
+}
+
+function renderAdd() {
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">➕ 新增手机</div>
+        <div class="card" style="max-width:700px">
+            <form id="form-add" onsubmit="event.preventDefault();submitAdd()">
+                <div class="form-row">
+                    <div class="form-group"><label>编号 *</label><input name="asset_no" required placeholder="如 SZ-SJ-0500"></div>
+                    <div class="form-group"><label>城市</label><input name="city" value="SZ"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>部门 *</label><select name="department" required>${deptOptions()}</select></div>
+                    <div class="form-group"><label>班组</label><input name="group" placeholder="班组名称"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>型号</label><input name="model" placeholder="手机型号"></div>
+                    <div class="form-group"><label>IMEI</label><input name="imei" placeholder="IMEI号"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>使用人</label><input name="user" placeholder="使用人姓名"></div>
+                    <div class="form-group"><label>状态</label><select name="status"><option value="正常">正常</option><option value="缺卡">缺卡</option><option value="无法联网">无法联网</option><option value="屏幕坏">屏幕坏</option><option value="其他">其他</option></select></div>
+                </div>
+                <div class="form-group"><label>来源</label><input name="source" placeholder="如：转入装维"></div>
+                <div class="form-group"><label>备注</label><textarea name="remark" rows="2"></textarea></div>
+                <button type="submit" class="btn btn-primary">确认添加</button>
+            </form>
+        </div>`;
+}
+
+async function submitAdd() {
+    const form = document.getElementById('form-add');
+    const fd = new FormData(form);
+    const body = Object.fromEntries(fd);
+    body.operator = getOperator();
+    const res = await api('/phones', { method: 'POST', body });
+    if (res.success) { toast('添加成功！', 'success'); form.reset(); }
+    else toast(res.message || '添加失败', 'error');
+}
+
+const BATCH_FORMATS = {
+    phones: {
+        title: '手机列表',
+        fields: ['编号', '城市', '部门', '状态', '型号', 'IMEI', '使用人', '班组', '来源', '签收状态', '备注'],
+        example: 'SZ-SJ-0500\tSZ\t渠道支撑\t正常\t华为nova5 Pro\t1234567890\t张三\t装机班',
+        placeholder: '每行一条，Tab或逗号分隔\n示例：\nSZ-SJ-0500\tSZ\t渠道支撑\t正常\t华为nova5 Pro\t1234567890\t张三\t装机班\nSZ-SJ-0501\tSZ\t业务支撑\t正常\t荣耀Play 5T\t0987654321\t李四\t综维班',
+        endpoint: '/phones/batch'
+    },
+    computers: {
+        title: '电脑列表',
+        fields: ['编号', '城市', '部门', '使用人', '班组', '状态', '来源', '签收状态', '备注'],
+        example: 'SZ-PC-001\tSZ\t渠道支撑\t张三\t装机班\t资产在用',
+        placeholder: '每行一条，Tab或逗号分隔\n示例：\nSZ-PC-001\tSZ\t渠道支撑\t张三\t装机班\t资产在用\nSZ-PC-002\tSZ\t业务支撑\t李四\t综维班\t库存备用',
+        endpoint: '/computers/batch'
+    },
+    accounts: {
+        title: '账号管理',
+        fields: ['类型', '编号', '城市', '电话号码', '注册名', '企业微信', '微信', '使用人', '状态', '对应手机', '备注'],
+        example: '工作手机\tSZ-KA-0001\tSZ\t13800138000\t张三\t\t\t张三\t在职\t\t',
+        placeholder: '每行一条，Tab或逗号分隔\n示例：\n工作手机\tSZ-KA-0001\tSZ\t13800138000\t张三\t\t\t张三\t在职\t\t\n营销账号\t王五\t\t13900139000\t\t\t\t王五\t在职\t\t',
+        endpoint: '/accounts/batch'
+    },
+    inventory: {
+        title: '库存备用',
+        fields: ['编号', '城市', '部门', '状态', '型号', 'IMEI', '使用人', '班组', '来源', '签收状态', '备注'],
+        example: 'SZ-SJ-1001\tSZ\t综合支撑\t正常\t华为nova5 Pro\t1111111111\t\t仓库',
+        placeholder: '每行一条，Tab或逗号分隔\n示例：\nSZ-SJ-1001\tSZ\t综合支撑\t正常\t华为nova5 Pro\t1111111111\t\t仓库\nSZ-SJ-1002\tSZ\t业务支撑\t正常\t荣耀30plus\t2222222222\t\t仓库',
+        endpoint: '/inventory/batch'
+    },
+    marketing: {
+        title: '营销账号资产',
+        fields: ['姓名', '手机数量', '手机号'],
+        example: '张三\t5\t13800138001,13900139001',
+        placeholder: '每行一条，Tab或逗号分隔\n字段：姓名 | 手机数量 | 手机号\n示例：\n张三\t5\t13800138001,13900139001\n李四\t3\t13700137001,13600136001',
+        endpoint: '/marketing-accounts/batch'
+    },
+    telemarketing: {
+        title: '电销手机卡',
+        fields: ['编号', '城市', '电话号码', '注册名', '企业微信', '微信', '使用人', '状态', '对应手机', '备注'],
+        example: 'SZ-KA-0001\tSZ\t15007556640\t张三\t\t\t张三\t在职\t\t',
+        placeholder: '每行一条，Tab或逗号分隔\n示例：\nSZ-KA-0001\tSZ\t15007556640\t张三\t\t\t张三\t在职\t\t\nSZ-KA-0002\tSZ\t19866056414\t李四\t\t\t李四\t在职\t\t',
+        endpoint: '/telemarketing-phones/batch'
+    }
+};
+
+let currentBatchType = 'phones';
+
+function renderBatch() {
+    const fmt = BATCH_FORMATS[currentBatchType];
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">📥 批量导入</div>
+        <div class="card">
+            <div class="form-row" style="margin-bottom:16px">
+                <div class="form-group" style="margin-bottom:0">
+                    <label>导入到</label>
+                    <select id="batch-type" onchange="switchBatchType()">
+                        ${Object.keys(BATCH_FORMATS).map(k => `<option value="${k}" ${k===currentBatchType?'selected':''}>${BATCH_FORMATS[k].title}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0;display:flex;align-items:flex-end">
+                    <span style="font-size:12px;color:#888">已选择：<strong>${fmt.title}</strong></span>
+                </div>
+            </div>
+            <div id="batch-format-hint" style="background:#f6f8fa;border:1px solid #e1e4e8;border-radius:6px;padding:12px;margin-bottom:16px;font-size:12px;color:#555">
+                <strong>格式说明：</strong>每行一条记录，字段之间用 <code>制表符(Tab)</code> 或 <code>逗号(,)</code> 分隔<br>
+                <strong>字段顺序（${fmt.title}）：</strong>${fmt.fields.join(' | ')}<br>
+                <strong>示例：</strong><code style="word-break:break-all">${fmt.example}</code>
+            </div>
+            <div class="form-group">
+                <textarea id="batch-data" rows="14" placeholder="${fmt.placeholder}" style="font-family:monospace;font-size:12px"></textarea>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center">
+                <button class="btn btn-primary" onclick="submitBatch()">导入</button>
+                <button class="btn btn-default" onclick="document.getElementById('batch-data').value=''">清空</button>
+                <span id="batch-result" style="font-size:13px;color:#888"></span>
+            </div>
+        </div>`;
+}
+
+function switchBatchType() {
+    currentBatchType = document.getElementById('batch-type').value;
+    renderBatch();
+}
+
+async function submitBatch() {
+    const raw = document.getElementById('batch-data').value.trim();
+    if (!raw) { toast('请先粘贴数据', 'warning'); return; }
+    
+    const fmt = BATCH_FORMATS[currentBatchType];
+    const lines = raw.split('\n').filter(l => l.trim());
+    const items = [];
+    
+    for (const line of lines) {
+        const f = line.includes('\t') ? line.split('\t') : line.split(',');
+        if (!f[0] || !f[0].trim()) continue;
+        
+        let item = {};
+        if (currentBatchType === 'phones') {
+            item = {
+                asset_no: f[0]?.trim(), city: f[1]?.trim() || 'SZ', department: f[2]?.trim(),
+                status: f[3]?.trim() || '正常', model: f[4]?.trim(), imei: f[5]?.trim(),
+                user: f[6]?.trim(), group: f[7]?.trim(), source: f[8]?.trim(),
+                sign_status: f[9]?.trim(), remark: f[10]?.trim()
+            };
+        } else if (currentBatchType === 'computers') {
+            item = {
+                asset_no: f[0]?.trim(), city: f[1]?.trim() || 'SZ', department: f[2]?.trim(),
+                user: f[3]?.trim(), group: f[4]?.trim(), status: f[5]?.trim(),
+                source: f[6]?.trim(), sign_status: f[7]?.trim(), remark: f[8]?.trim()
+            };
+        } else if (currentBatchType === 'accounts') {
+            item = {
+                account_type: f[0]?.trim() || '工作手机', asset_no: f[1]?.trim(), city: f[2]?.trim() || 'SZ',
+                phone: f[3]?.trim(), reg_name: f[4]?.trim(), wechat_work: f[5]?.trim(),
+                wechat: f[6]?.trim(), user: f[7]?.trim(), status: f[8]?.trim(),
+                phone_match: f[9]?.trim(), remark: f[10]?.trim()
+            };
+        } else if (currentBatchType === 'inventory') {
+            item = {
+                asset_no: f[0]?.trim(), city: f[1]?.trim() || 'SZ', department: f[2]?.trim(),
+                status: f[3]?.trim() || '正常', model: f[4]?.trim(), imei: f[5]?.trim(),
+                user: f[6]?.trim(), group: f[7]?.trim(), source: f[8]?.trim(),
+                sign_status: f[9]?.trim(), remark: f[10]?.trim()
+            };
+        } else if (currentBatchType === 'marketing') {
+            item = {
+                name: f[0]?.trim(), phone_count: f[1]?.trim(), phones: f[2]?.trim()
+            };
+        } else if (currentBatchType === 'telemarketing') {
+            item = {
+                asset_no: f[0]?.trim(), city: f[1]?.trim() || 'SZ', phone: f[2]?.trim(),
+                reg_name: f[3]?.trim(), wechat_work: f[4]?.trim(), wechat: f[5]?.trim(),
+                user: f[6]?.trim(), status: f[7]?.trim(), phone_match: f[8]?.trim(), remark: f[9]?.trim()
+            };
+        }
+        items.push(item);
+    }
+    
+    if (items.length === 0) { toast('没有有效数据', 'warning'); return; }
+    
+    const res = await api(fmt.endpoint, { method: 'POST', body: { items, operator: getOperator() } });
+    if (res.success) {
+        toast(`导入完成！成功 ${res.added} 条，跳过 ${res.skipped} 条`, 'success');
+        document.getElementById('batch-result').textContent = `成功 ${res.added} 条，跳过 ${res.skipped} 条`;
+        document.getElementById('batch-data').value = '';
+    } else {
+        toast(res.message || '导入失败', 'error');
+    }
+}
+
+async function renderComputers() {
+    let computers = await api('/computers');
+    const depts = [...new Set(computers.map(p => p.department))];
+    
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">💻 电脑列表 <span class="search-info">共 ${computers.length} 条</span></div>
+        <div class="toolbar">
+            <input id="search-cw" placeholder="搜索编号/使用人..." oninput="filterComputers()">
+            <select id="filter-cdept" onchange="filterComputers()"><option value="">全部部门</option>${depts.map(d=>`<option value="${d}">${d}</option>`).join('')}</select>
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>编号</th><th>城市</th><th>部门</th><th>使用人</th><th>班组</th><th>状态</th><th>来源</th><th>签收</th><th>备注</th></tr></thead>
+            <tbody>${computers.map(c => `<tr>
+                <td><strong>${c.asset_no}</strong></td>
+                <td>${c.city || '-'}</td>
+                <td>${c.department}</td>
+                <td>${c.user || '-'}</td>
+                <td>${c.group || '-'}</td>
+                <td><span class="badge ${c.status==='资产在用'?'badge-green':c.status==='库存备用'?'badge-blue':'badge-gray'}">${c.status || '-'}</span></td>
+                <td>${c.source || '-'}</td>
+                <td>${c.sign_status || '-'}</td>
+                <td>${c.remark || '-'}</td>
+            </tr>`).join('')}</tbody>
+        </table></div>`;
+}
+
+async function renderMarketing() {
+    let items = await api('/marketing-accounts');
+    
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">📣 营销账号资产表 <span class="search-info">共 ${items.length} 条</span></div>
+        <div class="toolbar">
+            <input id="search-mk" placeholder="搜索姓名/手机号..." oninput="filterMarketing()">
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>姓名</th><th>手机数量</th><th>手机号</th></tr></thead>
+            <tbody>${items.map(m => `<tr>
+                <td><strong>${m.name || '-'}</strong></td>
+                <td>${m.phone_count || '-'}</td>
+                <td style="font-size:12px;word-break:break-all">${m.phones || '-'}</td>
+            </tr>`).join('')}</tbody>
+        </table></div>`;
+}
+
+async function renderTelemarketing() {
+    let items = await api('/telemarketing-phones');
+    
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">📞 电销手机卡资产表 <span class="search-info">共 ${items.length} 条</span></div>
+        <div class="toolbar">
+            <input id="search-tm" placeholder="搜索编号/电话/使用人..." oninput="filterTelemarketing()">
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>编号</th><th>城市</th><th>电话号码</th><th>注册名</th><th>企业微信</th><th>微信</th><th>使用人</th><th>状态</th><th>对应手机</th><th>备注</th></tr></thead>
+            <tbody>${items.map(t => `<tr>
+                <td><strong>${t.asset_no || '-'}</strong></td>
+                <td>${t.city || '-'}</td>
+                <td>${t.phone || '-'}</td>
+                <td>${t.reg_name || '-'}</td>
+                <td>${t.wechat_work || '-'}</td>
+                <td>${t.wechat || '-'}</td>
+                <td>${t.user || '-'}</td>
+                <td><span class="badge ${t.status==='在职'?'badge-green':t.status==='离职'?'badge-red':'badge-gray'}">${t.status || '-'}</span></td>
+                <td>${t.phone_match || '-'}</td>
+                <td>${t.remark || '-'}</td>
+            </tr>`).join('')}</tbody>
+        </table></div>`;
+}
+
+async function renderInventory() {
+    let items = await api('/inventory');
+    
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">📦 库存备用 <span class="search-info">共 ${items.length} 条</span></div>
+        <div class="toolbar">
+            <input id="search-iw" placeholder="搜索编号/型号/IMEI..." oninput="filterInventory()">
+        </div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>编号</th><th>部门</th><th>班组</th><th>型号</th><th>IMEI</th><th>使用人</th><th>状态</th><th>备注</th></tr></thead>
+            <tbody>${items.map(p => `<tr>
+                <td><strong>${p.asset_no}</strong></td>
+                <td>${p.department}</td>
+                <td>${p.group || '-'}</td>
+                <td>${p.model || '-'}</td>
+                <td style="font-size:11px;color:#888">${p.imei || '-'}</td>
+                <td>${p.user || '-'}</td>
+                <td><span class="badge ${statusBadge(p.status)}">${p.status || '-'}</span></td>
+                <td>${p.remark || '-'}</td>
+            </tr>`).join('')}</tbody>
+        </table></div>`;
+}
+
+async function renderTransfers() {
+    let items = await api('/transfers');
+    
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">🔄 转移记录 <span class="search-info">共 ${items.length} 条</span></div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>资产编号</th><th>IMEI</th><th>手机用户</th><th>微信</th><th>抖音账号</th><th>使用人</th><th>班组</th></tr></thead>
+            <tbody>${items.map(t => `<tr>
+                <td><strong>${t.asset_no || '-'}</strong></td>
+                <td style="font-size:11px">${t.imei || '-'}</td>
+                <td>${t.phone_user || '-'}</td>
+                <td>${t.wechat || '-'}</td>
+                <td>${t.dy_account || '-'}</td>
+                <td>${t.user || '-'}</td>
+                <td>${t.group || '-'}</td>
+            </tr>`).join('')}</tbody>
+        </table></div>`;
+}
+
+async function renderOnboardings() {
+    let items = await api('/onboardings');
+    
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">📝 入职回收 <span class="search-info">共 ${items.length} 条</span></div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>员工姓名</th><th>班组</th><th>日期</th><th>手机编号</th><th>电话号码</th><th>微信1</th><th>微信2</th><th>企业微信</th><th>电脑</th><th>备注</th></tr></thead>
+            <tbody>${items.map(o => `<tr>
+                <td><strong>${o.name}</strong></td>
+                <td>${o.group || '-'}</td>
+                <td>${o.date || '-'}</td>
+                <td>${o.asset_no || '-'}</td>
+                <td>${o.phone || '-'}</td>
+                <td>${o.wechat1 || '-'}</td>
+                <td>${o.wechat2 || '-'}</td>
+                <td>${o.wechat_work || '-'}</td>
+                <td>${o.computer || '-'}</td>
+                <td>${o.remark || '-'}</td>
+            </tr>`).join('')}</tbody>
+        </table></div>`;
+}
+
+async function renderLogs() {
+    const logs = await api('/logs');
+    document.getElementById('main-content').innerHTML = `
+        <div class="page-title">📋 操作记录</div>
+        <div class="table-wrap"><table>
+            <thead><tr><th>时间</th><th>操作</th><th>原使用人</th><th>新使用人</th><th>操作人</th><th>备注</th></tr></thead>
+            <tbody>${logs.map(l => `<tr><td>${l.operate_time}</td><td><span class="badge ${l.action==='新增'?'badge-green':l.action==='删除'?'badge-red':'badge-blue'}">${l.action}</span></td><td>${l.from_user||'-'}</td><td>${l.to_user||'-'}</td><td>${l.operator}</td><td>${l.remark||'-'}</td></tr>`).join('')}</tbody>
+        </table></div>`;
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// 初始化
+renderDashboard();
+</script>
+</body>
+</html>
